@@ -1,0 +1,977 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}html,body{margin:0}</style></head><body><title>Laboratorio de Inferencia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Concepto: cuaderno de laboratorio sobre papel cuadriculado frío. Un solo acento azul tinta; el naranja queda reservado para la curva teórica y las alertas suaves. */
+:root{
+  --bg:#EEF3F6; --surface:#FBFDFE; --ink:#13222D; --muted:#566874; --line:#D3DEE5; --grid:#E0E9EE;
+  --accent:#0A6C94; --accent-ink:#FFFFFF; --bar:#5AA9C8; --curve:#D9481C;
+  --hit:#237A4B; --miss:#C93A22; --xp:#F2B705; --xp-ink:#3A2C00;
+  --f-display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
+  --f-body:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1A22; --surface:#15252F; --ink:#E6EFF4; --muted:#93A7B3; --line:#27404E; --grid:#162630;
+    --accent:#4DB6E0; --accent-ink:#06222E; --bar:#3E8DAE; --curve:#FF8A63;
+    --hit:#4FC585; --miss:#FF7A63; --xp:#F6C945; --xp-ink:#2B2100; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1A22; --surface:#15252F; --ink:#E6EFF4; --muted:#93A7B3; --line:#27404E; --grid:#162630;
+  --accent:#4DB6E0; --accent-ink:#06222E; --bar:#3E8DAE; --curve:#FF8A63;
+  --hit:#4FC585; --miss:#FF7A63; --xp:#F6C945; --xp-ink:#2B2100; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background-color:var(--bg);
+  color:var(--ink); font-family:var(--f-body); font-size:15px; line-height:1.55;
+}
+.wrap{max-width:980px;margin:0 auto;padding-inline:16px;padding-block:20px 56px}
+header{display:flex;flex-wrap:wrap;gap:18px 32px;align-items:flex-end;justify-content:space-between;padding-bottom:18px}
+h1{font-family:var(--f-display);font-weight:600;font-size:22px;line-height:1.1;margin:0;letter-spacing:-.01em}
+.rank{min-width:min(100%,240px);flex:0 1 260px;text-align:right}
+.rank summary{display:inline}
+.rank-body{margin-top:8px;text-align:left}
+.rank-xp{font-family:var(--f-mono);color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.bar{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar>i{display:block;height:100%;width:0;background:var(--accent)}
+.rank-next{font-size:12px;color:var(--muted);margin-top:5px}
+#chip{font-family:var(--f-mono);font-size:12px;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:12px;padding:2px 10px;cursor:pointer;margin-top:8px}
+#chip[hidden]{display:none}
+/* menús desplegables */
+summary{cursor:pointer;color:var(--muted);font-size:14px;list-style:none;user-select:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";display:inline-block;width:1.1em;font-family:var(--f-mono)}
+details[open]>summary::before{content:"–"}
+summary:hover{color:var(--ink)}
+summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+details.card>summary,details.d>summary{color:var(--ink)}
+details.card[open]>summary,details.d[open]>summary{margin-bottom:10px}
+details.d{margin-top:4px}
+
+#banner{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin-bottom:16px}
+#banner[hidden]{display:none}
+#banner p{margin:0;max-width:60ch}
+
+nav[role=tablist]{display:flex;gap:6px;flex-wrap:wrap;border-bottom:2px solid var(--line);margin-bottom:18px}
+nav button{font:inherit;font-weight:500;background:none;border:0;color:var(--muted);padding:10px 14px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
+nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+nav button:hover{color:var(--ink)}
+nav button.locked{opacity:.55}
+nav button.locked::after{content:" · bloqueado";font-size:11px;font-family:var(--f-mono)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.panel{display:grid;gap:16px}
+.panel[hidden]{display:none}
+.intro{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px 18px}
+.intro h2{font-family:var(--f-display);font-size:19px;font-weight:600;margin:0 0 6px;letter-spacing:-.01em}
+.intro p{margin:0 0 8px;max-width:70ch}
+.intro p:last-child{margin:0}
+.formula{font-family:var(--f-mono);font-size:13px;background:var(--bg);border:1px solid var(--line);padding:2px 7px;border-radius:3px;white-space:nowrap}
+.tryit{color:var(--muted);font-size:14px}
+.tryit b{color:var(--ink)}
+.real{font-size:14px;padding:8px 10px;border-left:2px solid var(--line);background:var(--bg)}
+
+.lab{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;align-items:start}
+@media (max-width:760px){.lab{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px;min-width:0}
+.stage h3,.side h3,.card h3{font-family:var(--f-mono);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 8px}
+canvas{display:block;width:100%;height:230px}
+canvas.tall{height:440px}
+.gap{height:12px}
+.side{display:grid;gap:14px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px;min-width:0}
+.ctl{display:grid;gap:4px;margin-bottom:12px}
+.ctl:last-child{margin-bottom:0}
+.ctl label,.ctl .lbl{font-size:13px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.ctl output{font-family:var(--f-mono);font-weight:500;color:var(--accent)}
+select,input[type=range],input[type=text]{width:100%;font:inherit}
+select,input[type=text]{padding:7px 8px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:4px}
+input[type=range]{accent-color:var(--accent)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:600;font-size:14px;padding:8px 12px;border-radius:4px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.small{font-size:12px;padding:5px 9px}
+.btn:hover{filter:brightness(1.08)}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px}
+.stats{display:grid;grid-template-columns:1fr auto;gap:5px 10px;margin:0;font-size:13px}
+.stats dt{color:var(--muted)}
+.stats dd{margin:0;font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.stats .theory{color:var(--curve)}
+.note{margin:10px 0 0;font-size:13px;padding:8px 10px;border-left:2px solid var(--line);background:var(--bg)}
+.note[hidden]{display:none}
+
+.missions{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.missions li{display:grid;grid-template-columns:22px 1fr auto;gap:8px;font-size:13px;align-items:start}
+.missions li.later{opacity:.6}
+.missions li.now .t{font-weight:600}
+.tick{width:18px;height:18px;border:2px solid var(--line);border-radius:50%;margin-top:2px;display:grid;place-items:center;font-size:11px;font-weight:700;color:transparent}
+.missions li.now .tick{border-color:var(--accent)}
+.missions li.done .tick{background:var(--hit);border-color:var(--hit);color:var(--surface)}
+.missions li.done span.t{color:var(--muted);text-decoration:line-through}
+.pts{font-family:var(--f-mono);font-size:11px;color:var(--muted);white-space:nowrap}
+
+/* Hoy */
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.span2{grid-column:1/-1}
+.next{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-top:10px}
+.goal{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;font-size:14px;margin-bottom:10px}
+.goal .tick{margin:0}
+.goal.ok .tick{background:var(--hit);border-color:var(--hit);color:var(--surface)}
+.goal .num{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.big{font-family:var(--f-mono);font-size:34px;font-variant-numeric:tabular-nums;margin:2px 0 8px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.prof{display:grid;gap:12px}
+.prof-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:14px}
+.prof-row .bar{grid-column:1/-1;margin-top:2px}
+.lv{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border-radius:9px;padding:1px 8px;background:var(--bg)}
+.errs{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.errs li{font-size:14px;padding:8px 10px;border-left:2px solid var(--line);background:var(--bg)}
+.errs b{font-weight:600}
+.unit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.unit:first-of-type{border-top:0;padding-top:0}
+.unit.off{opacity:.6}
+.unit .u-t{font-weight:600}
+.unit .u-s{font-size:13px;color:var(--muted)}
+
+/* Práctica */
+.pr-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.qtext{margin:0 0 12px;font-weight:600;font-size:16px;max-width:68ch}
+.opts{display:grid;gap:7px;max-width:68ch}
+.opt{font:inherit;text-align:left;padding:9px 12px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt.right{border-color:var(--hit);background:color-mix(in srgb,var(--hit) 16%,var(--surface));font-weight:600}
+.opt.wrong{border-color:var(--miss);color:var(--muted);text-decoration:line-through}
+.opt:disabled{cursor:default}
+.numrow{display:flex;gap:8px;align-items:center;max-width:340px}
+.numrow input{flex:1}
+.numrow .unit-l{font-family:var(--f-mono);color:var(--muted)}
+.fb{margin:12px 0 0;font-size:14px;max-width:68ch}
+.fb.good{color:var(--hit)}
+.fb.bad{color:var(--ink);border-left:2px solid var(--line);padding-left:10px}
+.hint{margin:10px 0 0;font-size:14px;color:var(--muted)}
+.fixbox{margin-top:10px;padding:10px 12px;background:var(--bg);border-left:2px solid var(--line);font-size:14px;max-width:68ch}
+.pr-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.pr-ctl{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:end}
+.pr-ctl .ctl{margin:0;min-width:200px}
+
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);opacity:0;pointer-events:none;
+  background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-weight:600;font-size:14px;transition:.3s;z-index:9;max-width:calc(100% - 32px)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.bar>i,#toast{transition:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Laboratorio de Inferencia</h1>
+    <div class="rank">
+      <details>
+        <summary><span id="rankName">Curioso</span></summary>
+        <div class="rank-body" aria-live="polite">
+          <span class="rank-xp" id="rankXp">0 / 200 XP</span>
+          <div class="bar"><i id="rankBar"></i></div>
+          <div class="rank-next" id="rankNext"></div>
+        </div>
+      </details>
+      <button id="chip" hidden title="Ir a Hoy"></button>
+    </div>
+  </header>
+
+  <div id="banner" hidden></div>
+
+  <nav role="tablist" aria-label="Módulos">
+    <button role="tab" aria-selected="true" data-tab="hoy">Hoy</button>
+    <button role="tab" aria-selected="false" data-tab="m1">1 · Media muestral</button>
+    <button role="tab" aria-selected="false" data-tab="m2">2 · Intervalos</button>
+    <button role="tab" aria-selected="false" data-tab="m3">3 · Varianza y χ²</button>
+    <button role="tab" aria-selected="false" data-tab="m4">Práctica</button>
+  </nav>
+
+  <!-- HOY -->
+  <section class="panel" id="hoy"></section>
+
+  <!-- MÓDULO 1 -->
+  <section class="panel" id="m1" hidden>
+    <div class="intro">
+      <h2>¿Por qué los promedios se comportan tan bien?</h2>
+      <p>Arriba ves una población: los datos reales, sin tocar. Abajo ves lo que ocurre cuando sacas muchas muestras de tamaño <b>n</b> y calculas el promedio de cada una. Ese montón de promedios es la <b>distribución muestral de la media</b>.</p>
+      <details class="d"><summary>Ejemplo, qué probar y fórmulas</summary>
+      <p class="real"><b>Ejemplo real:</b> servir un café casi siempre es rápido, pero a veces tarda mucho (datos sesgados). Si un gerente mide el promedio de 36 pedidos, ¿qué tan lejos puede quedar de la media verdadera? Lo responde σ/√n.</p>
+      <p class="tryit"><b>Pruébalo:</b> elige la población sesgada, deja n en 1 y saca 1000 muestras. Luego sube n poco a poco. En tus plantillas de Excel esto es el caso de "muestra grande y pequeña".</p>
+      <p><span class="formula">μ(x̄) = μ</span> <span class="formula">σ(x̄) = σ / √n</span></p>
+      </details>
+    </div>
+    <div class="lab">
+      <div class="stage">
+        <h3>Población (todos los datos)</h3>
+        <canvas id="m1-pop" aria-label="Histograma de la población"></canvas>
+        <div class="gap"></div>
+        <h3>Promedios de las muestras</h3>
+        <canvas id="m1-means" aria-label="Histograma de los promedios muestrales"></canvas>
+      </div>
+      <div class="side">
+        <div class="card">
+          <div class="ctl"><label for="m1-popsel">Población</label>
+            <select id="m1-popsel">
+              <option value="sesgada" selected>Sesgada (exponencial)</option>
+              <option value="normal">Normal</option>
+              <option value="uniforme">Uniforme</option>
+              <option value="bimodal">Dos jorobas</option>
+            </select></div>
+          <div class="ctl"><label for="m1-n">Tamaño de muestra n <output id="m1-nout">5</output></label>
+            <input type="range" id="m1-n" min="1" max="100" value="5"></div>
+          <div class="ctl btns">
+            <button class="btn" data-m1="1">+1</button>
+            <button class="btn" data-m1="100">+100</button>
+            <button class="btn" data-m1="1000">+1000</button>
+            <button class="btn ghost" data-m1="0">Reiniciar</button>
+          </div>
+          <label class="chk"><input type="checkbox" id="m1-curve" checked> Mostrar campana teórica</label>
+        </div>
+        <details class="card"><summary>Medidas</summary>
+          <dl class="stats">
+            <dt>Muestras sacadas</dt><dd id="m1-cnt">0</dd>
+            <dt>Media de las medias</dt><dd id="m1-mm">–</dd>
+            <dt class="theory">μ teórica</dt><dd class="theory" id="m1-mu">–</dd>
+            <dt>Desv. de las medias</dt><dd id="m1-sd">–</dd>
+            <dt class="theory">σ/√n teórica</dt><dd class="theory" id="m1-se">–</dd>
+          </dl></details>
+        <details class="card"><summary>Pasos</summary><ul class="missions" data-mod="m1"></ul></details>
+        <button class="btn ghost" data-practice="media">Practicar este tema</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MÓDULO 2 -->
+  <section class="panel" id="m2" hidden>
+    <div class="intro">
+      <h2>¿Qué significa "95 % de confianza"?</h2>
+      <p>Cada línea es un intervalo construido con una muestra distinta (población normal con μ = 50 y σ = 10 conocida). La línea punteada es la media verdadera. <b style="color:var(--hit)">Verde</b>: el intervalo la captura. <b style="color:var(--miss)">Rojo</b>: se la pierde.</p>
+      <details class="d"><summary>Ejemplo, qué probar y fórmulas</summary>
+      <p class="real"><b>Ejemplo real:</b> una encuesta mide las horas de sueño de 49 estudiantes y publica un intervalo. Aquí puedes repetir esa encuesta mil veces y ver cuántas aciertan.</p>
+      <p class="tryit"><b>Pruébalo:</b> genera 1000 intervalos al 95 % y mira qué porcentaje captura la media. Después cambia al 99 % y observa qué le pasa al ancho.</p>
+      <p><span class="formula">x̄ ± z · σ/√n</span></p>
+      </details>
+    </div>
+    <div class="lab">
+      <div class="stage">
+        <h3>Últimos 50 intervalos (el más nuevo arriba)</h3>
+        <canvas id="m2-cv" class="tall" aria-label="Intervalos de confianza apilados"></canvas>
+      </div>
+      <div class="side">
+        <div class="card">
+          <div class="ctl"><label for="m2-lvl">Nivel de confianza</label>
+            <select id="m2-lvl"><option value="90">90 %</option><option value="95" selected>95 %</option><option value="99">99 %</option></select></div>
+          <div class="ctl"><label for="m2-n">Tamaño de muestra n <output id="m2-nout">25</output></label>
+            <input type="range" id="m2-n" min="4" max="200" value="25"></div>
+          <div class="ctl btns">
+            <button class="btn" data-m2="1">+1</button>
+            <button class="btn" data-m2="50">+50</button>
+            <button class="btn" data-m2="1000">+1000</button>
+          </div>
+        </div>
+        <details class="card"><summary>Resultados acumulados</summary>
+          <dl class="stats">
+            <dt>Intervalos</dt><dd id="m2-tot">0</dd>
+            <dt>Capturaron μ</dt><dd id="m2-hit">0</dd>
+            <dt>Porcentaje real</dt><dd id="m2-pct">–</dd>
+            <dt class="theory">Porcentaje teórico</dt><dd class="theory" id="m2-nom">95 %</dd>
+            <dt>Margen de error</dt><dd id="m2-e">–</dd>
+            <dt>Ancho total</dt><dd id="m2-w">–</dd>
+          </dl></details>
+        <details class="card"><summary>Pasos</summary><ul class="missions" data-mod="m2"></ul></details>
+        <button class="btn ghost" data-practice="ic">Practicar este tema</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MÓDULO 3 -->
+  <section class="panel" id="m3" hidden>
+    <div class="intro">
+      <h2>La varianza muestral tiene su propia forma</h2>
+      <p>Para cada muestra se calcula <b>(n − 1)·S² / σ²</b>. La curva naranja es lo que predice la teoría: una χ² con n − 1 grados de libertad. Este modelo exige que la población sea normal.</p>
+      <details class="d"><summary>Ejemplo, qué probar y fórmulas</summary>
+      <p class="real"><b>Ejemplo real:</b> una máquina llena botellas. No basta con que el promedio sea correcto: el llenado también debe ser parejo, y eso lo mide la varianza.</p>
+      <p class="tryit"><b>Pruébalo:</b> con población normal la curva encaja. Cámbiala a sesgada y observa cómo se rompe. Por eso se revisa el supuesto antes de usar la tabla de χ².</p>
+      <p><span class="formula">χ² = (n−1)S² / σ²</span> <span class="formula">gl = n − 1</span></p>
+      </details>
+    </div>
+    <div class="lab">
+      <div class="stage">
+        <h3>Distribución de (n−1)S²/σ²</h3>
+        <canvas id="m3-cv" class="tall" aria-label="Histograma del estadístico chi cuadrada"></canvas>
+      </div>
+      <div class="side">
+        <div class="card">
+          <div class="ctl"><label for="m3-popsel">Población</label>
+            <select id="m3-popsel">
+              <option value="normal" selected>Normal</option>
+              <option value="sesgada">Sesgada (exponencial)</option>
+              <option value="uniforme">Uniforme</option>
+            </select></div>
+          <div class="ctl"><label for="m3-n">Tamaño de muestra n <output id="m3-nout">10</output></label>
+            <input type="range" id="m3-n" min="3" max="40" value="10"></div>
+          <div class="ctl btns">
+            <button class="btn" data-m3="100">+100</button>
+            <button class="btn" data-m3="1000">+1000</button>
+            <button class="btn ghost" data-m3="0">Reiniciar</button>
+          </div>
+        </div>
+        <details class="card"><summary>Medidas</summary>
+          <dl class="stats">
+            <dt>Muestras sacadas</dt><dd id="m3-cnt">0</dd>
+            <dt>Media observada</dt><dd id="m3-mm">–</dd>
+            <dt class="theory">Teórica (gl)</dt><dd class="theory" id="m3-mt">–</dd>
+            <dt>Varianza observada</dt><dd id="m3-vv">–</dd>
+            <dt class="theory">Teórica (2·gl)</dt><dd class="theory" id="m3-vt">–</dd>
+          </dl>
+          <p class="note" id="m3-note" hidden>Con una población que no es normal, la media sigue cerca de gl, pero la dispersión se dispara. La χ² ya no describe lo que ves.</p></details>
+        <details class="card"><summary>Pasos</summary><ul class="missions" data-mod="m3"></ul></details>
+        <button class="btn ghost" data-practice="var">Practicar este tema</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRÁCTICA -->
+  <section class="panel" id="m4" hidden>
+    <div class="intro">
+      <h2>Práctica adaptativa</h2>
+      <details class="d"><summary>Cómo funciona</summary>
+      <p>Empiezas con preguntas básicas y la dificultad sube sola cuando aciertas dos seguidas. Si fallas dos seguidas, baja. Las preguntas que fallas vuelven pronto; las que aciertas vuelven mañana, en 3 días, en una semana. Recordar sin mirar es lo que fija el aprendizaje.</p>
+      </details>
+    </div>
+    <details class="card">
+      <summary>Opciones</summary>
+      <div class="pr-ctl">
+        <div class="ctl"><label for="pr-topic">Tema</label><select id="pr-topic"></select></div>
+        <label class="chk"><input type="checkbox" id="pr-mixed"> Repaso mixto de lo ya visto</label>
+        <button class="btn ghost" id="pr-new">Otra pregunta</button>
+      </div>
+    </details>
+    <div class="card" id="pr"></div>
+  </section>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const rnd=Math.random;
+function randn(){let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const sum=a=>a.reduce((s,v)=>s+v,0), mean=a=>sum(a)/a.length;
+const sd=a=>{const m=mean(a);return Math.sqrt(sum(a.map(v=>(v-m)*(v-m)))/(a.length-1))};
+const fmt=(x,d=2)=>Number.isFinite(x)?x.toFixed(d):'–';
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function dayStr(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+
+const POPS={
+  normal:{mu:50,sd:10,lo:10,hi:90,draw:()=>50+10*randn()},
+  sesgada:{mu:50,sd:50,lo:0,hi:250,draw:()=>-50*Math.log(1-rnd())},
+  uniforme:{mu:50,sd:100/Math.sqrt(12),lo:0,hi:100,draw:()=>100*rnd()},
+  bimodal:{mu:50,sd:Math.sqrt(436),lo:0,hi:100,draw:()=>(rnd()<.5?30:70)+6*randn()}
+};
+Object.values(POPS).forEach(p=>{p.sample=null});
+function popSample(k){const p=POPS[k];if(!p.sample){p.sample=[];for(let i=0;i<20000;i++)p.sample.push(p.draw())}return p.sample}
+
+/* ---------- datos del tutor ---------- */
+const TOPICS={
+  media:{n:'Media muestral',mod:'m1'},
+  ic:{n:'Intervalos de confianza',mod:'m2'},
+  var:{n:'Varianza, χ² y F',mod:'m3'}
+};
+const LV=['Básico','Intermedio','Avanzado'];
+const INTERVAL=[0,1,3,7,14]; // días hasta el siguiente repaso, según la caja
+const ERRS={
+  'sin-raiz':{n:'Olvidar la raíz de n',mod:'m1',fix:'El error estándar de la media es σ/√n, no σ ni σ/n. Con n = 100 se divide entre 10, no entre 100. En el módulo 1 compara la desviación de las medias con σ/√n.'},
+  'datos-medias':{n:'Confundir datos con promedios',mod:'m1',fix:'Los datos individuales varían con σ. Los promedios de muestras varían menos, con σ/√n. Mira las dos gráficas del módulo 1 una junto a la otra.'},
+  'ic-prob':{n:'Leer el intervalo como probabilidad sobre μ',mod:'m2',fix:'μ es un número fijo. La confianza describe el método: de muchos intervalos, cerca del 95 % capturan a μ. Son las líneas verdes del módulo 2.'},
+  'conf-ancho':{n:'Efecto de la confianza y de n en el ancho',mod:'m2',fix:'Más confianza ensancha el intervalo y más n lo estrecha. Mueve ambos controles del módulo 2 y mira el ancho total.'},
+  'z-t':{n:'Elegir mal entre z, t y χ²',mod:'m2',fix:'Con σ conocida usas z. Con σ desconocida y población normal usas t con n−1 gl. Para varianzas usas χ² y F, nunca z.'},
+  'gl':{n:'Grados de libertad',mod:'m3',fix:'En una muestra de tamaño n los gl son n−1. En el cociente de varianzas hay dos: n₁−1 y n₂−1.'},
+  'supuesto':{n:'Olvidar el supuesto de normalidad',mod:'m3',fix:'χ² y F para varianzas exigen población normal. El teorema del límite central ayuda a la media, no a la varianza. Pruébalo con la población sesgada en el módulo 3.'},
+  'sin-cuadrado':{n:'Despejar n sin elevar al cuadrado',mod:'m2',fix:'De E = zσ/√n sale n = (zσ/E)². Si no elevas al cuadrado, n sale demasiado pequeño.'},
+  'cuenta':{n:'Error de cálculo o de lectura',mod:null,fix:'Escribe cada paso y su resultado antes de pasar al siguiente. Casi siempre el error aparece al comparar el resultado con la fórmula.'}
+};
+/* mc: o = [texto, etiqueta de error, por qué es tentador]; la correcta es o[a].  num: w = respuestas incorrectas comunes [valor, etiqueta, por qué] */
+const BANK=[
+ {id:'e1',topic:'media',d:1,type:'num',unit:'min',ans:0.5,tol:0.01,
+  q:'En un café, servir un pedido tarda en promedio 8 min con σ = 3 min. Un gerente mide 36 pedidos. ¿Cuál es el error estándar del promedio, en minutos?',
+  hint:'Divide σ entre la raíz cuadrada de n.',e:'σ/√n = 3/√36 = 3/6 = 0,5 min.',
+  w:[[3,'sin-raiz','Ese es σ, la variación de un pedido individual. El promedio de 36 pedidos varía menos.'],[0.083,'sin-raiz','Dividiste entre n = 36. Hay que dividir entre √36 = 6.']]},
+ {id:'q1',topic:'media',d:1,type:'mc',a:1,
+  q:'Una población tiene σ = 20. Tomas muestras de n = 100. ¿Cuál es el error estándar de la media?',
+  o:[['20','datos-medias','Ese es σ: la dispersión de los datos individuales, no la de los promedios.'],['2'],['0,2','sin-raiz','Dividiste entre n. Debe ser entre √n = 10.'],['200','cuenta','Multiplicaste en lugar de dividir.']],
+  hint:'√100 = 10.',e:'σ/√n = 20/10 = 2.'},
+ {id:'q2',topic:'media',d:2,type:'mc',a:0,
+  q:'Si cuadruplicas el tamaño de muestra, el error estándar de la media…',
+  o:[['se reduce a la mitad'],['se reduce a la cuarta parte','sin-raiz','Eso pasaría si el error dependiera de 1/n. Depende de 1/√n.'],['no cambia','datos-medias','El error estándar sí depende de n; σ es lo que no cambia.'],['se duplica','cuenta','Es al revés: más datos dan más precisión.']],
+  hint:'√4 = 2.',e:'Como depende de 1/√n, para dividir el error entre 2 hay que multiplicar n por 4.'},
+ {id:'q3',topic:'media',d:2,type:'mc',a:1,
+  q:'¿Qué dice el teorema del límite central?',
+  o:[['Toda población es normal si es grande','datos-medias','El teorema habla de los promedios, no de la forma de los datos.'],['Los promedios de muestras grandes se distribuyen casi normal, sin importar la forma de la población'],['La varianza muestral siempre es igual a la poblacional','supuesto','La varianza muestral varía de una muestra a otra; ese teorema trata de la distribución de la media.'],['Con n pequeño la media muestral no tiene error','sin-raiz','Con n pequeño el error es grande.']],
+  hint:'Recuerda las dos gráficas del módulo 1.',e:'Es lo que viste en el módulo 1: la población sesgada produjo promedios con forma de campana al subir n.'},
+ {id:'e2',topic:'media',d:3,type:'num',unit:'',ans:0.0228,tol:0.002,
+  q:'Los paquetes de un producto pesan en promedio 500 g con σ = 40 g. Tomas 64 paquetes. ¿Cuál es la probabilidad de que el peso promedio supere 510 g?',
+  hint:'z = (510 − 500) / (40/√64). Busca la cola derecha en la tabla normal.',e:'Error estándar = 40/8 = 5. z = 10/5 = 2. P(Z > 2) = 0,0228.',
+  w:[[0.4013,'sin-raiz','Usaste σ = 40 en lugar del error estándar 40/8 = 5.'],[0.9772,'cuenta','Esa es P(x̄ < 510). Te piden la cola derecha.']]},
+ {id:'q4',topic:'ic',d:1,type:'mc',a:2,
+  q:'Un intervalo de confianza del 95 % significa que…',
+  o:[['hay 95 % de probabilidad de que μ esté dentro de este intervalo ya calculado','ic-prob','Una vez calculado, el intervalo contiene a μ o no la contiene. La probabilidad se refiere al método.'],['el 95 % de los datos están dentro del intervalo','datos-medias','El intervalo habla de la media, no de dónde caen los datos.'],['si repites el proceso muchas veces, cerca del 95 % de los intervalos capturan a μ'],['μ cambia en el 5 % de las muestras','ic-prob','μ es fija. Lo que cambia es el intervalo.']],
+  hint:'Piensa en las líneas verdes y rojas del módulo 2.',e:'La confianza describe el método, no un intervalo en particular. Es el porcentaje de líneas verdes del módulo 2.'},
+ {id:'q5',topic:'ic',d:1,type:'mc',a:1,
+  q:'Con n fijo, pasas de 95 % a 99 % de confianza. El intervalo…',
+  o:[['se estrecha','conf-ancho','Más confianza no se consigue gratis: pide más margen.'],['se ensancha'],['queda igual','conf-ancho','El valor z cambia con el nivel de confianza.'],['se corre a la derecha','cuenta','El centro es x̄; el nivel de confianza solo cambia el ancho.']],
+  hint:'Compara z = 1,96 con z = 2,576.',e:'Más confianza exige un z mayor (2,576 en vez de 1,96), así que el margen de error crece.'},
+ {id:'e3',topic:'ic',d:2,type:'num',unit:'h',ans:0.39,tol:0.01,
+  q:'En una muestra de 49 estudiantes, las horas de sueño tienen x̄ = 7,2 h y σ = 1,4 h conocida. ¿Cuál es el margen de error del intervalo al 95 %, en horas?',
+  hint:'E = z · σ/√n con z = 1,96.',e:'E = 1,96 · 1,4/√49 = 1,96 · 0,2 = 0,392 h.',
+  w:[[2.744,'sin-raiz','Multiplicaste z por σ sin dividir entre √n.'],[0.2,'cuenta','Calculaste σ/√n, pero faltó multiplicar por z = 1,96.']]},
+ {id:'q6',topic:'ic',d:2,type:'mc',a:1,
+  q:'Quieres un intervalo para la media de una población normal con σ desconocida y n = 12. ¿Qué usas?',
+  o:[['z de la normal estándar','z-t','z se usa con σ conocida.'],['t de Student con 11 gl'],['χ² con 11 gl','z-t','χ² es para varianzas, no para la media.'],['F con 11 y 12 gl','z-t','F compara dos varianzas.']],
+  hint:'Si estimas σ con S y n es pequeño, la distribución cambia.',e:'Al estimar σ con S, (x̄−μ)/(S/√n) sigue una t con n−1 = 11 grados de libertad.'},
+ {id:'e4',topic:'ic',d:3,type:'num',unit:'',ans:97,tol:1,
+  q:'Quieres estimar una media con un margen de error de 2 unidades, σ = 10 y confianza del 95 %. ¿Cuál es el tamaño mínimo de muestra?',
+  hint:'Despeja n de E = zσ/√n. Redondea hacia arriba.',e:'n = (zσ/E)² = (1,96·10/2)² = 9,8² = 96,04, que se redondea a 97.',
+  w:[[9.8,'sin-cuadrado','Ese es el valor de √n. Falta elevar al cuadrado.']]},
+ {id:'q7',topic:'ic',d:3,type:'mc',a:0,
+  q:'Quieres reducir a la mitad el margen de error de un intervalo, sin cambiar la confianza. ¿Qué haces con n?',
+  o:[['Lo multiplicas por 4'],['Lo duplicas','sin-raiz','El margen depende de 1/√n, así que duplicar n solo lo reduce un 29 %.'],['Lo divides entre 2','conf-ancho','Con menos datos el margen crece.'],['No hace falta cambiarlo','conf-ancho','El margen sí depende de n.']],
+  hint:'Si el margen es proporcional a 1/√n, ¿cuánto vale √4?',e:'Para dividir 1/√n entre 2, √n debe duplicarse, o sea n × 4.'},
+ {id:'q8',topic:'var',d:1,type:'mc',a:2,
+  q:'En una población normal, (n−1)S²/σ² sigue una distribución…',
+  o:[['normal estándar','z-t','z es para medias con σ conocida.'],['t de Student con n gl','z-t','t es para la media con σ desconocida.'],['χ² con n−1 grados de libertad'],['F con n−1 gl','gl','F compara dos varianzas y tiene dos grados de libertad.']],
+  hint:'Es la curva naranja del módulo 3.',e:'Es la χ² con n−1 gl del módulo 3. Si la población no es normal, deja de cumplirse.'},
+ {id:'e5',topic:'var',d:1,type:'num',unit:'gl',ans:15,tol:0.01,
+  q:'Tienes una muestra de n = 16 y usas la χ² para la varianza. ¿Cuántos grados de libertad tiene?',
+  hint:'Siempre es n menos algo.',e:'gl = n − 1 = 15.',
+  w:[[16,'gl','Los grados de libertad son n − 1, no n.']]},
+ {id:'q9',topic:'var',d:2,type:'mc',a:1,
+  q:'Para comparar dos varianzas poblacionales con tamaños n₁ y n₂ (poblaciones normales), el cociente (S₁²/σ₁²)/(S₂²/σ₂²) sigue…',
+  o:[['una χ² con n₁+n₂−2 gl','gl','Esa es la idea de varianza combinada de una t, no del cociente.'],['una F con n₁−1 y n₂−1 gl'],['una normal estándar','z-t','Un cociente de varianzas no es simétrico, no puede ser normal.'],['una t con n₁+n₂−2 gl','z-t','t sirve para diferencia de medias.']],
+  hint:'Es un cociente de dos χ² divididas entre sus gl.',e:'Eso define la F, y se usa con la tabla F.'},
+ {id:'q10',topic:'var',d:2,type:'mc',a:1,
+  q:'Tienes n = 10 datos de una población muy sesgada. ¿Es confiable un intervalo para σ² basado en χ²?',
+  o:[['Sí, el teorema del límite central lo arregla','supuesto','El teorema ayuda a la media. La varianza sigue dependiendo de la forma de la población.'],['No, la χ² depende de que la población sea normal'],['Sí, siempre que n sea mayor que 5','supuesto','No hay un n mágico que arregle la falta de normalidad.'],['Sí, porque S² es insesgado','supuesto','Ser insesgado no cambia la distribución de S².']],
+  hint:'Recuerda lo que pasó con la población sesgada en el módulo 3.',e:'La curva χ² dejó de encajar con la población sesgada. Antes de usar la tabla hay que revisar la normalidad.'},
+ {id:'e6',topic:'var',d:3,type:'num',unit:'',ans:31.25,tol:0.05,
+  q:'Una muestra de n = 21 tiene S² = 25. Si σ² = 16, ¿cuánto vale el estadístico (n−1)S²/σ²?',
+  hint:'n − 1 = 20.',e:'(20 · 25) / 16 = 500/16 = 31,25.',
+  w:[[1.5625,'gl','Calculaste S²/σ² y faltó multiplicar por (n−1) = 20.']]}
+];
+const BYID={};BANK.forEach(q=>{BYID[q.id]=q});
+
+/* ---------- progreso y memoria ---------- */
+const KEY='lab-inferencia-v1';
+let prog={done:{},q:{},topics:{},err:{},daily:{},streak:{n:0,last:''},unlockAll:false,mins:15};
+try{const s=localStorage.getItem(KEY);if(s)prog=Object.assign(prog,JSON.parse(s)||{})}catch(e){}
+['done','q','topics','err','daily'].forEach(k=>{if(!prog[k]||typeof prog[k]!=='object')prog[k]={}});
+if(!prog.streak||typeof prog.streak!=='object')prog.streak={n:0,last:''};
+// Las ids de preguntas antiguas ya no existen: se descartan para no inflar los XP
+Object.keys(prog.done).forEach(k=>{if(/^q\d+$/.test(k)&&!BYID[k])delete prog.done[k]});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(prog))}catch(e){}};
+const qstat=id=>prog.q[id]||(prog.q[id]={seen:0,ok:0,bad:0,box:0,due:0});
+const tstat=t=>prog.topics[t]||(prog.topics[t]={ok:0,bad:0,lvl:1,streak:0});
+const acc=t=>{const s=tstat(t);return (s.ok+1)/(s.ok+s.bad+2)};
+function daily(){const d=dayStr();if(prog.daily.date!==d)prog.daily={date:d,missions:0,answered:0,reviews:0,secs:0,counted:false};return prog.daily}
+
+const LEVELS=[[0,'Curioso'],[40,'Explorador'],[90,'Analista'],[150,'Estadístico'],[200,'Maestría']];
+const MAXXP=200;
+const xp=()=>sum(Object.values(prog.done));
+function header(){
+  const x=xp();let li=0;LEVELS.forEach((l,i)=>{if(x>=l[0])li=i});
+  $('#rankName').textContent='Nivel '+(li+1)+' · '+LEVELS[li][1];
+  $('#rankXp').textContent=x+' / '+MAXXP+' XP';
+  $('#rankBar').style.width=Math.min(100,x/MAXXP*100)+'%';
+  $('#rankNext').textContent=li<LEVELS.length-1?'Te faltan '+(LEVELS[li+1][0]-x)+' XP para "'+LEVELS[li+1][1]+'"':'Completaste el laboratorio.';
+  refreshTabs();
+}
+let tt;
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3000)}
+
+/* ---------- desbloqueo progresivo ---------- */
+const doneIn=mod=>MISSIONS.filter(m=>m.mod===mod&&prog.done[m.id]).length;
+function isOpen(tab){
+  if(prog.unlockAll)return true;
+  if(tab==='m2')return doneIn('m1')>=2;
+  if(tab==='m3')return doneIn('m2')>=2;
+  return true;
+}
+const topicOpen=t=>isOpen(TOPICS[t].mod);
+const LOCKMSG={m2:'Completa 2 pasos del módulo 1 para abrir los intervalos.',m3:'Completa 2 pasos del módulo 2 para abrir varianza y χ².'};
+function refreshTabs(){
+  $$('nav button').forEach(b=>{const open=isOpen(b.dataset.tab);b.classList.toggle('locked',!open);b.setAttribute('aria-disabled',!open)});
+}
+
+/* ---------- avisos y temporizador ---------- */
+function showBanner(text,actions){
+  const b=$('#banner');b.innerHTML='';b.appendChild(el('p','',text));
+  const r=el('div','btns');
+  (actions||[]).forEach(a=>{const x=el('button','btn small'+(a.ghost?' ghost':''),a.label);x.onclick=()=>{hideBanner();a.fn()};r.appendChild(x)});
+  const c=el('button','btn small ghost','Cerrar');c.onclick=hideBanner;r.appendChild(c);
+  b.appendChild(r);b.hidden=false;
+}
+function hideBanner(){$('#banner').hidden=true}
+const S={mode:'idle',left:0,paused:false};
+const fmtT=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function updTimer(){
+  const chip=$('#chip');chip.hidden=S.mode==='idle';
+  if(S.mode!=='idle')chip.textContent=(S.mode==='focus'?'Enfoque ':'Descanso ')+fmtT(S.left)+(S.paused?' · pausa':'');
+  const t=$('#tmr');if(t){t.textContent=S.mode==='idle'?fmtT(prog.mins*60):fmtT(S.left)}
+  const s=$('#tmr-secs');if(s)s.textContent=Math.floor(daily().secs/60)+' min';
+}
+function startFocus(){S.mode='focus';S.left=prog.mins*60;S.paused=false;hideBanner();updTimer();renderHoy()}
+function startBreak(sec){S.mode='break';S.left=sec;S.paused=false;hideBanner();updTimer();renderHoy()}
+function stopTimer(){S.mode='idle';S.paused=false;updTimer();renderHoy()}
+setInterval(()=>{
+  if(S.mode==='idle'||S.paused)return;
+  S.left--;
+  if(S.mode==='focus'){const d=daily();d.secs++;if(d.secs%20===0)save()}
+  if(S.left<=0){
+    if(S.mode==='focus'){
+      S.mode='idle';save();toast('Sesión terminada. Toca descansar.');
+      showBanner('Terminaste una sesión de '+prog.mins+' min. Descansa 5 minutos: levántate, toma agua y mira lejos de la pantalla.',[{label:'Descanso de 5 min',fn:()=>startBreak(300)},{label:'Seguir sin descanso',ghost:true,fn:()=>{}}]);
+    }else{S.mode='idle';toast('Descanso terminado. Cuando quieras, otra sesión corta.')}
+    renderHoy();
+  }
+  updTimer();
+},1000);
+$('#chip').onclick=()=>goTab('hoy');
+
+/* ---------- metas del día ---------- */
+function checkDay(){
+  const d=daily();if(d.counted)return;
+  if(d.missions>=1&&d.answered>=5&&d.reviews>=1){
+    d.counted=true;const y=dayStr(new Date(Date.now()-864e5));
+    prog.streak.n=prog.streak.last===y?prog.streak.n+1:1;prog.streak.last=dayStr();
+    save();toast('Metas del día cumplidas · racha de '+prog.streak.n+(prog.streak.n===1?' día':' días'));
+  }
+}
+function streakNow(){const y=dayStr(new Date(Date.now()-864e5)),t=dayStr();return prog.streak.last===t||prog.streak.last===y?prog.streak.n:0}
+
+function award(id,pts,label){
+  if(prog.done[id])return;
+  const before={m2:isOpen('m2'),m3:isOpen('m3')};
+  prog.done[id]=pts;
+  if(MISSIONS.some(m=>m.id===id))daily().missions++;
+  save();header();renderMissions();checkDay();
+  let extra='';
+  if(!before.m2&&isOpen('m2'))extra=' · se abrió el módulo 2';
+  if(!before.m3&&isOpen('m3'))extra=' · se abrió el módulo 3';
+  toast((label||'Logro')+' · +'+pts+' XP'+extra);
+}
+
+/* ---------- dibujo ---------- */
+function colors(){const s=getComputedStyle(document.documentElement),v=n=>s.getPropertyValue(n).trim();
+  return{ink:v('--ink'),muted:v('--muted'),line:v('--line'),bar:v('--bar'),curve:v('--curve'),hit:v('--hit'),miss:v('--miss'),surface:v('--surface')}}
+function fit(c){const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;
+  c.width=Math.max(1,Math.round(r.width*d));c.height=Math.max(1,Math.round(r.height*d));
+  const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);return{g,w:r.width,h:r.height}}
+const FONT='11px "IBM Plex Mono",ui-monospace,Consolas,monospace';
+
+function drawHist(cv,o){
+  const{g,w,h}=fit(cv),c=colors();if(w<10)return;
+  const L=10,R=10,T=16,B=26,pw=w-L-R,ph=h-T-B,bins=o.bins||40,bw=(o.hi-o.lo)/bins;
+  g.clearRect(0,0,w,h);
+  const cnt=new Array(bins).fill(0);let N=0;
+  if(o.data)for(const v of o.data){N++;if(v>=o.lo&&v<o.hi)cnt[Math.floor((v-o.lo)/bw)]++}
+  const dens=cnt.map(k=>N?k/(N*bw):0);
+  let cm=0;if(o.curve)for(let i=3;i<=97;i++)cm=Math.max(cm,o.curve(o.lo+(o.hi-o.lo)*i/100));
+  const dm=Math.max(...dens,1e-9);
+  const ymax=(o.curve&&cm>0?Math.max(cm,Math.min(dm,cm*2.5)):dm)*1.12;
+  const X=x=>L+(x-o.lo)/(o.hi-o.lo)*pw, Y=d=>T+ph-d/ymax*ph;
+  g.fillStyle=c.bar;
+  dens.forEach((d,i)=>{const hh=Math.min(d/ymax*ph,ph);g.fillRect(L+i*pw/bins+.5,T+ph-hh,Math.max(1,pw/bins-1),hh)});
+  if(o.curve){
+    g.save();g.beginPath();g.rect(L,T-4,pw,ph+4);g.clip();
+    g.beginPath();g.strokeStyle=c.curve;g.lineWidth=2.5;
+    for(let i=0;i<=240;i++){const x=o.lo+(o.hi-o.lo)*i/240,y=Y(o.curve(x));i?g.lineTo(X(x),y):g.moveTo(X(x),y)}
+    g.stroke();g.restore();
+  }
+  g.strokeStyle=c.muted;g.lineWidth=1;g.beginPath();g.moveTo(L,T+ph+.5);g.lineTo(L+pw,T+ph+.5);g.stroke();
+  g.fillStyle=c.muted;g.font=FONT;g.textAlign='center';
+  for(let i=0;i<=4;i++){const x=o.lo+(o.hi-o.lo)*i/4;g.fillText(fmt(x,x%1?1:0),Math.min(w-14,Math.max(14,X(x))),h-8)}
+  (o.vlines||[]).forEach(v=>{g.save();g.strokeStyle=c.ink;g.setLineDash([4,3]);g.beginPath();g.moveTo(X(v.x),T);g.lineTo(X(v.x),T+ph);g.stroke();g.restore();
+    g.fillStyle=c.ink;g.textAlign='center';g.fillText(v.label,X(v.x),T-4)});
+  if(!N){g.fillStyle=c.muted;g.font='14px "IBM Plex Sans",system-ui,sans-serif';g.textAlign='center';g.fillText(o.empty||'Saca muestras para verlas aquí',L+pw/2,T+ph/2)}
+}
+const normPdf=(mu,s)=>x=>Math.exp(-.5*((x-mu)/s)**2)/(s*Math.sqrt(2*Math.PI));
+function lgamma(z){
+  if(z<.5)return Math.log(Math.PI/Math.sin(Math.PI*z))-lgamma(1-z);
+  const c=[676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  z-=1;let x=.99999999999980993;for(let i=0;i<8;i++)x+=c[i]/(z+i+1);const t=z+7.5;
+  return .5*Math.log(2*Math.PI)+(z+.5)*Math.log(t)-t+Math.log(x)}
+const chi2Pdf=k=>x=>x<=0?0:Math.exp((k/2-1)*Math.log(x)-x/2-(k/2)*Math.log(2)-lgamma(k/2));
+
+/* ---------- módulo 1 ---------- */
+const m1={pop:'sesgada',n:5,means:[]};
+function m1gen(k){
+  const p=POPS[m1.pop];k=Math.min(k,20000-m1.means.length);
+  for(let i=0;i<k;i++){let s=0;for(let j=0;j<m1.n;j++)s+=p.draw();m1.means.push(s/m1.n)}
+}
+function m1draw(){
+  const p=POPS[m1.pop],se=p.sd/Math.sqrt(m1.n);
+  drawHist($('#m1-pop'),{data:popSample(m1.pop),lo:p.lo,hi:p.hi,bins:40,vlines:[{x:p.mu,label:'μ = 50'}]});
+  const lo=Math.max(p.mu-4*se,p.lo),hi=Math.min(p.mu+4*se,p.hi);
+  drawHist($('#m1-means'),{data:m1.means,lo,hi,bins:40,curve:$('#m1-curve').checked?normPdf(p.mu,se):null,vlines:[{x:p.mu,label:'μ'}]});
+  const k=m1.means.length;
+  $('#m1-cnt').textContent=k;
+  $('#m1-mm').textContent=k?fmt(mean(m1.means)):'–';
+  $('#m1-mu').textContent=fmt(p.mu);
+  $('#m1-sd').textContent=k>1?fmt(sd(m1.means)):'–';
+  $('#m1-se').textContent=fmt(se);
+}
+function m1reset(initial){m1.means=[];if(initial)m1gen(300);m1draw()}
+$('#m1-popsel').onchange=e=>{m1.pop=e.target.value;m1reset()};
+$('#m1-n').oninput=e=>{m1.n=+e.target.value;$('#m1-nout').textContent=m1.n;m1reset()};
+$('#m1-curve').onchange=m1draw;
+$$('[data-m1]').forEach(b=>b.onclick=()=>{const k=+b.dataset.m1;if(!k)m1reset();else{m1gen(k);m1draw();checkMissions()}});
+
+/* ---------- módulo 2 ---------- */
+const Z={90:1.6449,95:1.96,99:2.5758};
+const m2={level:95,n:25,ints:[],tot:0,hit:0};
+const track={t95:0,t99:0,small:false,big:false};
+function m2gen(k){
+  const se=10/Math.sqrt(m2.n),z=Z[m2.level];
+  for(let i=0;i<k;i++){
+    const xb=50+se*randn(),ok=Math.abs(xb-50)<=z*se;
+    m2.tot++;if(ok)m2.hit++;
+    m2.ints.unshift({a:xb-z*se,b:xb+z*se,m:xb,ok});if(m2.ints.length>50)m2.ints.pop();
+  }
+  if(m2.level===95)track.t95+=k;if(m2.level===99)track.t99+=k;
+  if(m2.n<=25)track.small=true;if(m2.n>=100)track.big=true;
+}
+function m2draw(){
+  const cv=$('#m2-cv'),{g,w,h}=fit(cv),c=colors();if(w<10)return;
+  const L=10,R=10,T=20,B=26,pw=w-L-R,ph=h-T-B,lo=25,hi=75;
+  const X=x=>L+(Math.min(hi,Math.max(lo,x))-lo)/(hi-lo)*pw;
+  g.clearRect(0,0,w,h);
+  g.save();g.strokeStyle=c.ink;g.setLineDash([5,4]);g.lineWidth=1.5;g.beginPath();g.moveTo(X(50),T-4);g.lineTo(X(50),T+ph);g.stroke();g.restore();
+  g.fillStyle=c.ink;g.font=FONT;g.textAlign='center';g.fillText('μ = 50',X(50),T-8);
+  const rh=ph/50;
+  m2.ints.forEach((it,i)=>{
+    const y=T+(i+.5)*rh;g.strokeStyle=it.ok?c.hit:c.miss;g.lineWidth=it.ok?2:3.5;g.lineCap='round';
+    g.beginPath();g.moveTo(X(it.a),y);g.lineTo(X(it.b),y);g.stroke();
+    g.fillStyle=g.strokeStyle;g.beginPath();g.arc(X(it.m),y,it.ok?2:3,0,7);g.fill();
+  });
+  g.strokeStyle=c.muted;g.lineWidth=1;g.beginPath();g.moveTo(L,T+ph+.5);g.lineTo(L+pw,T+ph+.5);g.stroke();
+  g.fillStyle=c.muted;g.textAlign='center';
+  for(let i=0;i<=5;i++){const x=lo+(hi-lo)*i/5;g.fillText(x,Math.min(w-12,Math.max(12,X(x))),h-8)}
+  const e=Z[m2.level]*10/Math.sqrt(m2.n);
+  $('#m2-tot').textContent=m2.tot;$('#m2-hit').textContent=m2.hit;
+  $('#m2-pct').textContent=m2.tot?fmt(m2.hit/m2.tot*100,1)+' %':'–';
+  $('#m2-nom').textContent=m2.level+' %';
+  $('#m2-e').textContent='± '+fmt(e);$('#m2-w').textContent=fmt(2*e);
+}
+function m2reset(){const t=Object.assign({},track);m2.tot=0;m2.hit=0;m2.ints=[];m2gen(50);Object.assign(track,t);m2draw()}
+$('#m2-lvl').onchange=e=>{m2.level=+e.target.value;m2reset()};
+$('#m2-n').oninput=e=>{m2.n=+e.target.value;$('#m2-nout').textContent=m2.n;m2reset()};
+$$('[data-m2]').forEach(b=>b.onclick=()=>{m2gen(+b.dataset.m2);m2draw();checkMissions()});
+
+/* ---------- módulo 3 ---------- */
+const m3={pop:'normal',n:10,vals:[]};
+function m3gen(k){
+  const p=POPS[m3.pop];k=Math.min(k,20000-m3.vals.length);
+  for(let i=0;i<k;i++){const a=[];for(let j=0;j<m3.n;j++)a.push(p.draw());
+    const m=mean(a);let ss=0;a.forEach(v=>ss+=(v-m)*(v-m));
+    m3.vals.push(ss/(p.sd*p.sd))}
+}
+function m3draw(){
+  const df=m3.n-1,hi=df+5*Math.sqrt(2*df)+4;
+  drawHist($('#m3-cv'),{data:m3.vals,lo:0,hi,bins:45,curve:chi2Pdf(df),empty:'Saca muestras para ver el histograma'});
+  const k=m3.vals.length;
+  $('#m3-cnt').textContent=k;
+  $('#m3-mm').textContent=k?fmt(mean(m3.vals)):'–';$('#m3-mt').textContent=fmt(df);
+  $('#m3-vv').textContent=k>1?fmt(Math.pow(sd(m3.vals),2)):'–';$('#m3-vt').textContent=fmt(2*df);
+  $('#m3-note').hidden=!(m3.pop!=='normal'&&k>=300);
+}
+function m3reset(initial){m3.vals=[];if(initial)m3gen(500);m3draw()}
+$('#m3-popsel').onchange=e=>{m3.pop=e.target.value;m3reset()};
+$('#m3-n').oninput=e=>{m3.n=+e.target.value;$('#m3-nout').textContent=m3.n;m3reset()};
+$$('[data-m3]').forEach(b=>b.onclick=()=>{const k=+b.dataset.m3;if(!k)m3reset();else{m3gen(k);m3draw();checkMissions()}});
+
+/* ---------- pasos (misiones), de observar a verificar ---------- */
+const MISSIONS=[
+  {id:'m1a',mod:'m1',xp:15,t:'Paso 1 · Observa. Población sesgada, n = 1 o 2: saca 500 medias y mira la forma.',ok:()=>m1.pop==='sesgada'&&m1.n<=2&&m1.means.length>=500},
+  {id:'m1b',mod:'m1',xp:15,t:'Paso 2 · Predice. Misma población con n de 30 o más: saca 1000 medias. ¿Apareció la campana?',ok:()=>m1.pop==='sesgada'&&m1.n>=30&&m1.means.length>=1000},
+  {id:'m1c',mod:'m1',xp:15,t:'Paso 3 · Verifica. Saca 2000 medias y comprueba que su desviación queda cerca de σ/√n.',ok:()=>{const k=m1.means.length;return k>=2000&&Math.abs(sd(m1.means)/(POPS[m1.pop].sd/Math.sqrt(m1.n))-1)<.07}},
+  {id:'m2a',mod:'m2',xp:15,t:'Paso 1 · Observa. Genera 1000 intervalos al 95 %. El porcentaje real debe rondar 95.',ok:()=>track.t95>=1000},
+  {id:'m2b',mod:'m2',xp:15,t:'Paso 2 · Compara. Genera 1000 intervalos al 99 % y compara el ancho con el del 95 %.',ok:()=>track.t99>=1000},
+  {id:'m2c',mod:'m2',xp:15,t:'Paso 3 · Conecta. Genera intervalos con n ≤ 25 y con n ≥ 100. ¿Qué pasa con el margen?',ok:()=>track.small&&track.big},
+  {id:'m3a',mod:'m3',xp:15,t:'Paso 1 · Observa. Población normal, n ≥ 10: saca 1000 muestras y mira cómo la curva encaja.',ok:()=>m3.pop==='normal'&&m3.n>=10&&m3.vals.length>=1000},
+  {id:'m3b',mod:'m3',xp:15,t:'Paso 2 · Rompe el supuesto. Población no normal, 1000 muestras.',ok:()=>m3.pop!=='normal'&&m3.vals.length>=1000}
+];
+function checkMissions(){MISSIONS.forEach(m=>{if(!prog.done[m.id]&&m.ok())award(m.id,m.xp,'Paso completado')})}
+function renderMissions(){
+  $$('.missions').forEach(ul=>{
+    ul.innerHTML='';let nowSet=false;
+    MISSIONS.filter(m=>m.mod===ul.dataset.mod).forEach(m=>{
+      const li=el('li');
+      if(prog.done[m.id])li.className='done';
+      else if(!nowSet){li.className='now';nowSet=true}
+      else li.className='later';
+      li.appendChild(el('span','tick','✓'));li.appendChild(el('span','t',m.t));li.appendChild(el('span','pts','+'+m.xp));
+      ul.appendChild(li);
+    });
+  });
+}
+
+/* ---------- práctica adaptativa ---------- */
+const P={cur:null,tries:0,solved:false,items:null,wrongSet:new Set(),msg:'',fixTag:null,hint:false,topicFilter:'auto',mixed:false,wrongRun:0,count:0};
+function newestTopic(){return topicOpen('var')?'var':topicOpen('ic')?'ic':'media'}
+function pickQuestion(){
+  const avail=Object.keys(TOPICS).filter(topicOpen);
+  const topics=(P.topicFilter!=='auto'&&avail.includes(P.topicFilter))?[P.topicFilter]:avail;
+  let qs=BANK.filter(q=>topics.includes(q.topic));
+  const others=qs.filter(q=>!P.cur||q.id!==P.cur.id);if(others.length)qs=others;
+  const st=q=>prog.q[q.id],seen=q=>st(q)&&st(q).seen>0;
+  if(P.mixed){
+    const sv=qs.filter(seen);
+    if(sv.length){sv.sort((a,b)=>st(a).box-st(b).box||rnd()-.5);return sv[0]}
+    toast('Aún no hay preguntas vistas para repasar. Te doy una nueva.');
+  }
+  const due=qs.filter(q=>seen(q)&&st(q).due<=Date.now());
+  if(due.length&&rnd()<.6)return due[Math.floor(rnd()*due.length)];
+  const ws=topics.map(t=>1.3-acc(t));let r=rnd()*sum(ws),ti=0;
+  while(ti<ws.length-1&&(r-=ws[ti])>0)ti++;
+  const t=topics[ti],lvl=tstat(t).lvl,inT=qs.filter(q=>q.topic===t);
+  const unseen=inT.filter(q=>q.d<=lvl&&!seen(q));
+  if(unseen.length){const dm=Math.min(...unseen.map(q=>q.d)),g=unseen.filter(q=>q.d===dm);return g[Math.floor(rnd()*g.length)]}
+  const known=inT.filter(q=>q.d<=lvl).sort((a,b)=>(st(a)?st(a).box:0)-(st(b)?st(b).box:0)||rnd()-.5);
+  if(known.length)return known[0];
+  const rest=inT.length?inT:qs;return rest[Math.floor(rnd()*rest.length)];
+}
+function nextQuestion(){
+  P.cur=pickQuestion();P.tries=0;P.solved=false;P.items=null;P.wrongSet=new Set();P.msg='';P.fixTag=null;P.hint=false;P.count++;
+  renderPractice();
+}
+function adapt(t){
+  const tp=tstat(t);
+  if(tp.streak>=2&&tp.lvl<3){tp.lvl++;tp.streak=0;toast('Subo la dificultad de "'+TOPICS[t].n+'" a '+LV[tp.lvl-1])}
+  else if(tp.streak<=-2&&tp.lvl>1){tp.lvl--;tp.streak=0;toast('Bajo un poco la dificultad de "'+TOPICS[t].n+'" para reforzar')}
+}
+function answer(correct,info){
+  const q=P.cur,st=qstat(q.id),tp=tstat(q.topic),d=daily(),first=P.tries===0;
+  P.tries++;
+  if(first){
+    const seenBefore=st.seen>0;
+    st.seen++;d.answered++;
+    if(correct){
+      st.ok++;tp.ok++;tp.streak=Math.max(0,tp.streak)+1;st.box=Math.min(4,st.box+1);P.wrongRun=0;
+      if(seenBefore||q.topic!==newestTopic())d.reviews++;
+    }else{
+      st.bad++;tp.bad++;tp.streak=Math.min(0,tp.streak)-1;st.box=0;P.wrongRun++;
+    }
+    st.due=Date.now()+INTERVAL[st.box]*864e5;
+    adapt(q.topic);
+  }
+  if(correct){
+    P.solved=true;P.msg='Correcto. '+q.e;P.fixTag=null;
+    award(q.id,5,'Pregunta resuelta');
+  }else{
+    const tag=info&&info.tag;
+    if(tag)prog.err[tag]=(prog.err[tag]||0)+1;
+    P.msg=(info&&info.why)||'Todavía no.';
+    P.fixTag=tag&&prog.err[tag]>=2?tag:null;
+    if(P.tries>=2)P.hint=true;
+  }
+  save();checkDay();header();
+  if(P.wrongRun>=3){
+    P.wrongRun=0;
+    showBanner('Llevas 3 fallos seguidos. Eso es normal cuando algo no encaja todavía. Respira un minuto o vuelve al simulador y míralo con tus ojos.',[
+      {label:'Descanso de 2 min',fn:()=>startBreak(120)},
+      {label:'Ir al simulador',ghost:true,fn:()=>goTab(TOPICS[q.topic].mod)}]);
+  }
+  renderPractice();
+}
+function shuffled(a){const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
+function parseNum(s){return parseFloat(String(s).replace(',','.').replace(/[^0-9.\-]/g,''))}
+function renderPractice(){
+  const box=$('#pr');box.innerHTML='';
+  const q=P.cur;
+  if(!q){box.appendChild(el('p','muted','Pulsa "Otra pregunta" para empezar.'));return}
+  const tp=tstat(q.topic);
+  const head=el('div','pr-head');
+  head.appendChild(el('span','lv',TOPICS[q.topic].n));
+  head.appendChild(el('span','lv','Dificultad: '+LV[q.d-1]));
+  box.appendChild(head);
+  box.appendChild(el('p','qtext',q.q));
+  if(q.type==='mc'){
+    if(!P.items)P.items=shuffled(q.o.map((x,i)=>({t:x[0],tag:x[1],why:x[2],c:i===q.a,i})));
+    const opts=el('div','opts');
+    P.items.forEach(it=>{
+      const b=el('button','opt',it.t);b.type='button';
+      if(P.solved){b.disabled=true;if(it.c)b.classList.add('right')}
+      else if(P.wrongSet.has(it.i)){b.disabled=true;b.classList.add('wrong')}
+      b.onclick=()=>{if(P.solved)return;if(it.c)answer(true);else{P.wrongSet.add(it.i);answer(false,{tag:it.tag,why:it.why})}};
+      opts.appendChild(b);
+    });
+    box.appendChild(opts);
+  }else{
+    const row=el('div','numrow');
+    const inp=el('input');inp.type='text';inp.id='pr-num';inp.inputMode='decimal';inp.setAttribute('aria-label','Tu respuesta');inp.autocomplete='off';
+    if(P.solved){inp.value=String(q.ans).replace('.',',');inp.disabled=true}
+    const go=el('button','btn','Comprobar');go.type='button';go.disabled=P.solved;
+    const check=()=>{
+      if(P.solved)return;const v=parseNum(inp.value);
+      if(!Number.isFinite(v)){P.msg='Escribe un número.';renderPractice();return}
+      if(Math.abs(v-q.ans)<=q.tol)answer(true);
+      else{
+        let w=(q.w||[]).find(x=>Math.abs(v-x[0])<=Math.max(q.tol,Math.abs(x[0])*.02));
+        answer(false,w?{tag:w[1],why:w[2]}:{tag:'cuenta',why:'Ese resultado no coincide. Revisa el procedimiento paso a paso.'});
+      }
+    };
+    go.onclick=check;inp.onkeydown=e=>{if(e.key==='Enter')check()};
+    row.appendChild(inp);if(q.unit)row.appendChild(el('span','unit-l',q.unit));row.appendChild(go);
+    box.appendChild(row);
+    if(!P.solved)setTimeout(()=>{try{inp.focus()}catch(e){}},0);
+  }
+  if(P.msg){
+    const ok=P.solved;
+    box.appendChild(el('p','fb '+(ok?'good':'bad'),P.msg));
+  }
+  if(P.fixTag){
+    const f=ERRS[P.fixTag],fb=el('div','fixbox');
+    fb.appendChild(el('b','','Error que se repite: '+f.n+'. '));
+    fb.appendChild(document.createTextNode(f.fix));
+    if(f.mod){const g=el('button','btn small ghost','Verlo en el simulador');g.style.marginLeft='8px';g.onclick=()=>goTab(f.mod);fb.appendChild(g)}
+    box.appendChild(fb);
+  }
+  if(!P.solved){
+    if(P.hint)box.appendChild(el('p','hint','Pista: '+q.hint));
+    else{const hb=el('button','btn small ghost','Necesito una pista');hb.type='button';hb.style.marginTop='12px';hb.onclick=()=>{P.hint=true;renderPractice()};box.appendChild(hb)}
+  }else{
+    const acts=el('div','pr-actions');
+    const nx=el('button','btn','Siguiente pregunta');nx.onclick=nextQuestion;acts.appendChild(nx);
+    box.appendChild(acts);
+  }
+}
+function fillTopicSelect(){
+  const s=$('#pr-topic');s.innerHTML='';
+  const a=el('option','','Adaptativo (según tu perfil)');a.value='auto';s.appendChild(a);
+  Object.keys(TOPICS).forEach(t=>{const o=el('option','',TOPICS[t].n+(topicOpen(t)?'':' (bloqueado)'));o.value=t;o.disabled=!topicOpen(t);s.appendChild(o)});
+  s.value=P.topicFilter;
+}
+$('#pr-topic').onchange=e=>{P.topicFilter=e.target.value;nextQuestion()};
+$('#pr-mixed').onchange=e=>{P.mixed=e.target.checked;nextQuestion()};
+$('#pr-new').onclick=nextQuestion;
+
+/* ---------- pantalla Hoy ---------- */
+const dueCount=()=>BANK.filter(q=>topicOpen(q.topic)&&prog.q[q.id]&&prog.q[q.id].seen>0&&prog.q[q.id].due<=Date.now()).length;
+function nextStep(){
+  const due=dueCount();
+  if(due>0)return{text:'Tienes '+due+' pregunta'+(due>1?'s':'')+' para repasar. Son unos 3 minutos y es lo que más ayuda a recordar.',label:'Repasar ahora',act:'review'};
+  for(const mod of ['m1','m2','m3']){
+    if(!isOpen(mod))continue;
+    const m=MISSIONS.find(x=>x.mod===mod&&!prog.done[x.id]);
+    if(m)return{text:'Siguiente paso: '+m.t.replace(/^Paso \d · /,''),label:'Abrir el simulador',act:'go:'+mod};
+  }
+  return{text:'Completaste los pasos de todas las unidades. Lo mejor ahora es practicar y repasar.',label:'Practicar',act:'practice:auto'};
+}
+function renderHoy(){
+  const d=daily(),box=$('#hoy'),ns=nextStep();
+  const goals=[
+    {t:'Completar 1 paso del simulador',v:d.missions,g:1},
+    {t:'Responder 5 preguntas',v:d.answered,g:5},
+    {t:'Repasar 1 pregunta ya vista o de un tema anterior',v:d.reviews,g:1}
+  ];
+  const goalsHtml=goals.map(x=>'<div class="goal'+(x.v>=x.g?' ok':'')+'"><span class="tick">✓</span><span>'+x.t+'</span><span class="num">'+Math.min(x.v,x.g)+'/'+x.g+'</span></div>').join('');
+  const profHtml=Object.keys(TOPICS).map(t=>{
+    const s=tstat(t),n=s.ok+s.bad,open=topicOpen(t);
+    return '<div class="prof-row"><span><b>'+TOPICS[t].n+'</b>'+(open?'':' <span class="muted">(bloqueado)</span>')+'</span><span class="lv">'+LV[s.lvl-1]+'</span>'+
+      '<div class="bar acc"><i style="width:'+(n?Math.round(s.ok/n*100):0)+'%"></i></div>'+
+      '<span class="small muted">'+(n?Math.round(s.ok/n*100)+' % de aciertos en '+n+' intentos':'Sin intentos todavía')+'</span><span></span></div>';
+  }).join('');
+  const tot=Object.values(prog.topics).reduce((a,s)=>({ok:a.ok+s.ok,bad:a.bad+s.bad}),{ok:0,bad:0}),n=tot.ok+tot.bad;
+  let pace='Responde unas cuantas preguntas y aquí aparecerá cómo vas, qué te cuesta y a qué ritmo conviene seguir.';
+  if(n>=4){
+    const a=tot.ok/n;
+    pace=a>=.8?'Vas muy bien. La dificultad sube sola; puedes alargar las sesiones a 25 min.':a>=.5?'Buen ritmo. Mantén sesiones de 15 min y alterna simulador y preguntas.':'Conviene ir más despacio: repite los pasos del simulador antes de más preguntas y usa las pistas sin culpa.';
+    const weak=Object.keys(TOPICS).filter(t=>topicOpen(t)&&tstat(t).ok+tstat(t).bad>=2).sort((x,y)=>acc(x)-acc(y))[0];
+    if(weak&&acc(weak)<.7)pace+=' Tu tema más flojo ahora es "'+TOPICS[weak].n+'".';
+  }
+  const errList=Object.entries(prog.err).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const errHtml=errList.length?'<ul class="errs">'+errList.map(([k,v])=>{const f=ERRS[k];
+    return '<li><b>'+f.n+'</b> · '+v+(v>1?' veces':' vez')+'<br><span class="small">'+f.fix+'</span>'+(f.mod?' <button class="btn small ghost" data-act="go:'+f.mod+'">Ir al simulador</button>':'')+'</li>'}).join('')+'</ul>'
+    :'<p class="small muted">Todavía no hay errores registrados. Cuando falles una pregunta, aquí verás el patrón detrás del error y cómo corregirlo.</p>';
+  const units=[
+    {t:'Unidad 1 · Media muestral',mod:'m1'},
+    {t:'Unidad 2 · Intervalos de confianza',mod:'m2'},
+    {t:'Unidad 3 · Varianza, χ² y F',mod:'m3'}
+  ].map(u=>{
+    const total=MISSIONS.filter(m=>m.mod===u.mod).length,dn=doneIn(u.mod),open=isOpen(u.mod);
+    const sub=open?dn+' de '+total+' pasos completados':(LOCKMSG[u.mod]);
+    return '<div class="unit'+(open?'':' off')+'"><div><div class="u-t">'+u.t+'</div><div class="u-s">'+sub+'</div></div>'+(open?'<button class="btn small'+(dn===total?' ghost':'')+'" data-act="go:'+u.mod+'">'+(dn===total?'Repasar':dn?'Continuar':'Empezar')+'</button>':'')+'</div>';
+  }).join('');
+  const dueN=dueCount();
+  const timerBtns=S.mode==='idle'
+    ?'<div class="row"><label class="small" for="mins">Duración</label><select id="mins" style="width:auto"><option value="10">10 min</option><option value="15">15 min</option><option value="25">25 min</option></select><button class="btn" data-act="start-focus">Empezar sesión</button></div>'
+    :'<div class="row"><button class="btn" data-act="pause">'+(S.paused?'Reanudar':'Pausar')+'</button><button class="btn ghost" data-act="stop">Terminar</button>'+(S.mode==='focus'?'<button class="btn ghost" data-act="break">Descansar ahora</button>':'')+'</div>';
+  const openSet=new Set($$('#hoy details[open]').map(x=>x.dataset.k));
+  const goalsDone=goals.filter(x=>x.v>=x.g).length;
+  box.innerHTML=
+    '<div class="intro"><h2>Hoy</h2><p>'+ns.text+'</p><div class="next"><button class="btn" data-act="'+ns.act+'">'+ns.label+'</button></div></div>'+
+    '<details class="card" data-k="metas"><summary>Metas de hoy · '+goalsDone+' de 3</summary>'+goalsHtml+'<p class="small muted" style="margin:0">Cumplir las tres cuenta como un día de racha ('+streakNow()+' ahora).</p></details>'+
+    '<details class="card" data-k="sesion"><summary>Sesión breve'+(S.mode==='idle'?'':' · en curso')+'</summary><div class="big" id="tmr">'+fmtT(S.mode==='idle'?prog.mins*60:S.left)+'</div>'+
+      '<p class="small muted" style="margin:0 0 10px">'+(S.mode==='break'?'Descanso: levántate, toma agua, mira lejos.':S.mode==='focus'?'Una sola cosa a la vez.':'Sesiones cortas con descanso rinden más que una maratón.')+' Hoy: <span id="tmr-secs">'+Math.floor(d.secs/60)+' min</span>.</p>'+timerBtns+'</details>'+
+    '<details class="card" data-k="repaso"><summary>Repaso'+(dueN?' · '+dueN+' pendiente'+(dueN>1?'s':''):'')+'</summary><p class="small muted" style="margin:0 0 10px">Lo que aciertas vuelve en 1, 3, 7 y 14 días. Lo que fallas vuelve enseguida.</p>'+
+      '<div class="btns"><button class="btn" data-act="practice:auto">Practicar</button><button class="btn ghost" data-act="mixed">Repaso mixto</button></div></details>'+
+    '<details class="card" data-k="ruta"><summary>Ruta de unidades</summary>'+units+'<div class="unit"><div><div class="u-t">Práctica adaptativa</div><div class="u-s">La dificultad se ajusta a ti</div></div><button class="btn small ghost" data-act="practice:auto">Abrir</button></div></details>'+
+    '<details class="card" data-k="perfil"><summary>Tu perfil</summary><div class="prof">'+profHtml+'<p class="small" style="margin:0">'+pace+'</p><div class="small muted">Errores más frecuentes</div>'+errHtml+'</div></details>'+
+    (prog.unlockAll?'':'<p class="small muted">¿Ya dominas esto? <button class="btn small ghost" data-act="unlock">Desbloquear todas las unidades</button></p>');
+  $$('#hoy details').forEach(x=>{if(openSet.has(x.dataset.k))x.open=true});
+  const sel=$('#mins');if(sel){sel.value=String(prog.mins);sel.onchange=e=>{prog.mins=+e.target.value;save();updTimer()}}
+  updTimer();
+}
+$('#hoy').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)act(b.dataset.act)});
+function act(s){
+  const[k,v]=s.split(':');
+  if(k==='go')goTab(v);
+  else if(k==='practice'){P.topicFilter=v||'auto';P.mixed=false;goTab('m4',true)}
+  else if(k==='review'){P.topicFilter='auto';P.mixed=false;goTab('m4',true)}
+  else if(k==='mixed'){P.topicFilter='auto';P.mixed=true;goTab('m4',true)}
+  else if(k==='start-focus')startFocus();
+  else if(k==='pause'){S.paused=!S.paused;updTimer();renderHoy()}
+  else if(k==='stop')stopTimer();
+  else if(k==='break')startBreak(300);
+  else if(k==='unlock'){prog.unlockAll=true;save();header();renderHoy();toast('Todas las unidades están abiertas.')}
+}
+$$('[data-practice]').forEach(b=>b.onclick=()=>{P.topicFilter=b.dataset.practice;P.mixed=false;goTab('m4',true)});
+
+/* ---------- pestañas y arranque ---------- */
+const TABS=['hoy','m1','m2','m3','m4'];
+function goTab(id,fresh){
+  if(!isOpen(id)){toast(LOCKMSG[id]);return}
+  $$('nav button').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===id));
+  TABS.forEach(t=>{$('#'+t).hidden=t!==id});
+  if(id==='hoy')renderHoy();
+  if(id==='m4'){
+    fillTopicSelect();$('#pr-mixed').checked=P.mixed;
+    if(fresh||!P.cur)nextQuestion();else renderPractice();
+  }
+  redraw();
+}
+function redraw(){
+  if(!$('#m1').hidden)m1draw();
+  if(!$('#m2').hidden)m2draw();
+  if(!$('#m3').hidden)m3draw();
+}
+$$('nav button').forEach(b=>b.onclick=()=>goTab(b.dataset.tab));
+window.addEventListener('resize',redraw);
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw)}catch(e){}
+new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+header();renderMissions();
+m1reset(true);m2reset();m3reset(true);
+renderHoy();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(redraw);
+})();
+</script>
+</body></html>

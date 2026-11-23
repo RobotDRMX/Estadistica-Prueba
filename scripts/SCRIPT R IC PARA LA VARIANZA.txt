@@ -1,0 +1,74 @@
+# =====================================================
+# PASO 1. DATOS
+# =====================================================
+
+n <- 15
+s <- 0.8
+confianza <- 0.90
+alpha <- 1 - confianza
+alpha_medio <- alpha / 2
+gl <- n - 1
+
+cat(strrep("=", 60), "\n")
+cat("PASO 1. DATOS\n")
+cat(strrep("=", 60), "\n")
+cat("n =", n, "\n")
+cat("s =", s, "\n")
+cat("grados de libertad =", gl, "\n")
+cat("Nivel de confianza =", confianza, "\n")
+cat("alpha =", alpha, "\n")
+cat("alpha/2 =", alpha_medio, "\n")
+
+# =====================================================
+# PASO 2. FORMULA DEL INTERVALO
+# =====================================================
+
+cat("\n", strrep("=", 60), "\n")
+cat("PASO 2. FORMULA DEL INTERVALO\n")
+cat(strrep("=", 60), "\n")
+cat("(n-1)s^2 / X^2(alpha/2,gl)  <  sigma^2  <  (n-1)s^2 / X^2(1-alpha/2,gl)\n")
+
+# =====================================================
+# PASO 3. CALCULO DE X^2(alpha/2) Y X^2(1-alpha/2), Y GRAFICA
+# =====================================================
+
+chi_inf <- qchisq(1 - alpha_medio, df = gl)   # X^2(alpha/2)
+chi_sup <- qchisq(alpha_medio, df = gl)       # X^2(1-alpha/2)
+
+cat("\n", strrep("=", 60), "\n")
+cat("PASO 3. CALCULO DE LOS VALORES CHI-CUADRADO\n")
+cat(strrep("=", 60), "\n")
+cat("X^2(alpha/2, gl) =", round(chi_inf, 5), "\n")
+cat("X^2(1-alpha/2, gl) =", round(chi_sup, 5), "\n")
+
+x <- seq(0, 40, length.out = 1000)
+y <- dchisq(x, df = gl)
+
+plot(x, y, type = "l", col = "blue", lwd = 3,
+     main = paste("Distribucion Chi-Cuadrado (gl =", gl, ")"),
+     xlab = "Valores X^2", ylab = "Densidad")
+grid()
+
+abline(v = c(chi_sup, chi_inf), col = "red", lty = 2, lwd = 2)
+
+# =====================================================
+# PASO 4. CALCULO DEL INTERVALO
+# =====================================================
+
+LI <- (gl * s^2) / chi_inf
+LS <- (gl * s^2) / chi_sup
+
+cat("\n", strrep("=", 60), "\n")
+cat("PASO 4. INTERVALO DE CONFIANZA\n")
+cat(strrep("=", 60), "\n")
+cat(round(LI, 5), "< sigma^2 <", round(LS, 5), "\n")
+
+# =====================================================
+# PASO 5. CONCLUSION
+# =====================================================
+
+cat("\n", strrep("=", 60), "\n")
+cat("PASO 5. CONCLUSION\n")
+cat(strrep("=", 60), "\n")
+cat(sprintf("Con un %d%% de confianza, la varianza poblacional esta entre %.4f y %.4f.\n",
+            confianza*100, LI, LS))

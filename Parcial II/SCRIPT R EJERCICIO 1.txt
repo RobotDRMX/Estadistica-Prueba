@@ -1,0 +1,106 @@
+# =====================================================
+# EJERCICIO 1 (Parcial II) - IC DIFERENCIA DE MEDIAS (varianzas DIFERENTES, Welch)
+# =====================================================
+# PASO 1. DATOS
+# =====================================================
+
+n1 <- 15
+x1 <- 3.84
+s1 <- 3.07
+
+n2 <- 12
+x2 <- 1.49
+s2 <- 0.80
+
+confianza <- 0.90
+alpha <- 1 - confianza
+alpha_medio <- alpha / 2
+
+cat(strrep("=", 60), "\n")
+cat("PASO 1. DATOS\n")
+cat(strrep("=", 60), "\n")
+cat("Estacion 1: n1 =", n1, " x1_barra =", x1, " s1 =", s1, "\n")
+cat("Estacion 2: n2 =", n2, " x2_barra =", x2, " s2 =", s2, "\n")
+cat("Nivel de confianza =", confianza, "\n")
+cat("alpha =", alpha, "\n")
+cat("alpha/2 =", alpha_medio, "\n")
+
+# =====================================================
+# PASO 2. FORMULA DEL INTERVALO
+# =====================================================
+
+cat("\n", strrep("=", 60), "\n")
+cat("PASO 2. FORMULA DEL INTERVALO\n")
+cat(strrep("=", 60), "\n")
+cat("(x1_barra - x2_barra) +/- t(alpha/2,v) * sqrt(s1^2/n1 + s2^2/n2)\n")
+cat("v = (s1^2/n1 + s2^2/n2)^2 / [(s1^2/n1)^2/(n1-1) + (s2^2/n2)^2/(n2-1)]  (Welch-Satterthwaite)\n")
+
+# =====================================================
+# PASO 3. CALCULO DE v Y t(alpha/2), Y GRAFICA
+# =====================================================
+
+a <- s1^2 / n1
+b <- s2^2 / n2
+
+v <- (a + b)^2 / (((a^2) / (n1 - 1)) + ((b^2) / (n2 - 1)))
+v_redondeado <- round(v)
+
+t_critico <- qt(1 - alpha_medio, df = v_redondeado)
+
+cat("\n", strrep("=", 60), "\n")
+cat("PASO 3. CALCULO DE v Y t(alpha/2)\n")
+cat(strrep("=", 60), "\n")
+cat("v (sin redondear) =", round(v, 5), "\n")
+cat("v (redondeado) =", v_redondeado, "\n")
+cat("t(alpha/2, v) =", round(t_critico, 5), "\n")
+
+x <- seq(-4, 4, length.out = 1000)
+y <- dt(x, df = v_redondeado)
+
+plot(x, y, type = "l", col = "blue", lwd = 3,
+     main = paste("Ejercicio 1 - Distribucion t-Student (v =", v_redondeado, ")"),
+     xlab = "Valores t", ylab = "Densidad")
+grid()
+
+x_central <- seq(-t_critico, t_critico, length.out = 500)
+y_central <- dt(x_central, df = v_redondeado)
+polygon(c(x_central, rev(x_central)), c(y_central, rep(0, length(y_central))),
+        col = rgb(0.68, 0.85, 0.9, 0.8), border = NA)
+
+abline(v = c(-t_critico, t_critico), col = "red", lty = 2, lwd = 2)
+
+# =====================================================
+# PASO 4. CALCULO DEL INTERVALO
+# =====================================================
+
+diferencia <- x1 - x2
+error_estandar <- sqrt(a + b)
+margen_error <- t_critico * error_estandar
+
+LI <- diferencia - margen_error
+LS <- diferencia + margen_error
+
+cat("\n", strrep("=", 60), "\n")
+cat("PASO 4. INTERVALO DE CONFIANZA\n")
+cat(strrep("=", 60), "\n")
+cat("x1_barra - x2_barra =", round(diferencia, 5), "\n")
+cat("Error estandar =", round(error_estandar, 5), "\n")
+cat("Margen de error =", round(margen_error, 5), "\n")
+cat("\nIntervalo de confianza:\n")
+cat(round(LI, 5), "< mu1 - mu2 <", round(LS, 5), "\n")
+
+# =====================================================
+# PASO 5. CONCLUSION
+# =====================================================
+
+cat("\n", strrep("=", 60), "\n")
+cat("PASO 5. CONCLUSION\n")
+cat(strrep("=", 60), "\n")
+cat(sprintf("Con un %d%% de confianza, la diferencia en el contenido promedio de sustancia entre las dos estaciones esta entre %.2f y %.2f mg/L.\n",
+            confianza*100, LI, LS))
+
+if (LI <= 0 && LS >= 0) {
+  cat("Como el cero pertenece al intervalo, no hay diferencia significativa.\n")
+} else {
+  cat("Como el cero no pertenece al intervalo, si hay diferencia significativa.\n")
+}

@@ -1,0 +1,37 @@
+# Datos EXACTOS según la solución del libro
+observados <- c(7, 15, 10, 8)
+esperados  <- c(8.5, 10.3, 10.7, 10.5)
+
+# Crear tabla resumen
+tabla <- data.frame(
+  Intervalo = c("(1.45, 2.45]", "(2.45, 3.45]", "(3.45, 4.45]", "(4.45, 4.95]"),
+  Observado = observados,
+  Esperado = esperados,
+  Diferencia = round((observados - esperados)^2 / esperados, 4)
+)
+
+print(tabla, row.names = FALSE)
+
+# Estadístico chi-cuadrado
+chi_cuadrado <- sum((observados - esperados)^2 / esperados)
+
+# Grados de libertad
+gl <- length(observados) - 1
+
+# Valor crítico al 5%
+valor_critico <- qchisq(0.95, df = gl)
+
+# p-valor
+p_valor <- pchisq(chi_cuadrado, df = gl, lower.tail = FALSE)
+
+# Mostrar resultados
+cat("\nEstadístico Chi-cuadrado:", round(chi_cuadrado, 4), "\n")   # Debe ser 3.05
+cat("Valor crítico (alfa = 0.05, gl = 3):", round(valor_critico, 4), "\n")  # 7.815
+cat("p-valor:", round(p_valor, 4), "\n")
+
+# Decisión
+if (chi_cuadrado > valor_critico) {
+  cat("→ Se rechaza H0: los datos no se ajustan a la distribución normal.\n")
+} else {
+  cat("→ No se rechaza H0: los datos sí pueden provenir de una distribución normal.\n")
+}

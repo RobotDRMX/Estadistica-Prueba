@@ -1,0 +1,108 @@
+# =====================================================
+# PASO 1. DATOS
+# =====================================================
+
+n1 <- 321
+x1 <- 3.01
+s1 <- 1.09
+
+n2 <- 94
+x2 <- 2.88
+s2 <- 1.01
+
+confianza <- 0.95
+alpha <- 1 - confianza
+alpha_medio <- alpha / 2
+
+cat(strrep("=", 60), "\n")
+cat("PASO 1. DATOS\n")
+cat(strrep("=", 60), "\n")
+
+cat("Muestra 1 (Fumadores)\n")
+cat("n1 =", n1, "\n")
+cat("x1_barra =", x1, "\n")
+cat("s1 =", s1, "\n")
+
+cat("\nMuestra 2 (No fumadores)\n")
+cat("n2 =", n2, "\n")
+cat("x2_barra =", x2, "\n")
+cat("s2 =", s2, "\n")
+
+cat("\nNivel de confianza =", confianza, "\n")
+cat("alpha =", alpha, "\n")
+cat("alpha/2 =", alpha_medio, "\n")
+
+# =====================================================
+# PASO 2. FORMULA DEL INTERVALO
+# =====================================================
+
+cat("\n", strrep("=", 60), "\n")
+cat("PASO 2. FORMULA DEL INTERVALO\n")
+cat(strrep("=", 60), "\n")
+cat("(x1_barra - x2_barra) +/- Z(alpha/2) * sqrt((s1^2/n1) + (s2^2/n2))\n")
+
+# =====================================================
+# PASO 3. CALCULO DE Z(alpha/2) Y GRAFICA
+# =====================================================
+
+z <- qnorm(1 - alpha_medio)
+
+cat("\n", strrep("=", 60), "\n")
+cat("PASO 3. CALCULO DE Z(alpha/2)\n")
+cat(strrep("=", 60), "\n")
+cat("Z(alpha/2) =", round(z, 5), "\n")
+
+x <- seq(-4, 4, length.out = 1000)
+y <- dnorm(x)
+
+plot(x, y, type = "l", col = "blue", lwd = 3,
+     main = "Distribucion Normal Estandar",
+     xlab = "Valores Z", ylab = "Densidad")
+grid()
+
+x_central <- seq(-z, z, length.out = 500)
+y_central <- dnorm(x_central)
+polygon(c(x_central, rev(x_central)), c(y_central, rep(0, length(y_central))),
+        col = rgb(0.68, 0.85, 0.9, 0.8), border = NA)
+
+abline(v = c(-z, z), col = "red", lty = 2, lwd = 2)
+
+# =====================================================
+# PASO 4. CALCULO DEL INTERVALO
+# =====================================================
+
+diferencia <- x1 - x2
+error_estandar <- sqrt((s1^2 / n1) + (s2^2 / n2))
+margen_error <- z * error_estandar
+
+LI <- diferencia - margen_error
+LS <- diferencia + margen_error
+
+cat("\n", strrep("=", 60), "\n")
+cat("PASO 4. INTERVALO DE CONFIANZA\n")
+cat(strrep("=", 60), "\n")
+cat("x1_barra - x2_barra =", round(diferencia, 5), "\n")
+cat("Error estandar =", round(error_estandar, 5), "\n")
+cat("Margen de error =", round(margen_error, 5), "\n")
+cat("\nIntervalo de confianza:\n")
+cat(round(LI, 5), "< mu1 - mu2 <", round(LS, 5), "\n")
+
+# =====================================================
+# PASO 5. CONCLUSION
+# =====================================================
+
+cat("\n", strrep("=", 60), "\n")
+cat("PASO 5. CONCLUSION\n")
+cat(strrep("=", 60), "\n")
+cat(sprintf("IC(%d%%) = (%.5f, %.5f)\n", confianza*100, LI, LS))
+cat("\nRedondeado a dos decimales:\n")
+cat(sprintf("%.2f < mu1 - mu2 < %.2f\n", LI, LS))
+
+if (LI <= 0 && LS >= 0) {
+  cat("\nComo el cero pertenece al intervalo de confianza,\n")
+  cat("no existe evidencia suficiente para concluir\n")
+  cat("que las medias poblacionales sean diferentes.\n")
+} else {
+  cat("\nExiste evidencia de diferencia significativa\n")
+  cat("entre las medias poblacionales.\n")
+}

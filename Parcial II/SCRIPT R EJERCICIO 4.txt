@@ -1,0 +1,98 @@
+# =====================================================
+# EJERCICIO 4 (Parcial II) - IC PARA LA DIFERENCIA DE DOS PROPORCIONES
+# =====================================================
+# PASO 1. DATOS
+# =====================================================
+
+n1 <- 1000
+sin_habito_A <- 726
+x1 <- n1 - sin_habito_A  # con habito, colegio A
+p1_hat <- x1 / n1
+
+n2 <- 760
+x2 <- 240  # con habito, colegio B
+p2_hat <- x2 / n2
+
+confianza <- 0.94
+alpha <- 1 - confianza
+alpha_medio <- alpha / 2
+
+cat(strrep("=", 60), "\n")
+cat("PASO 1. DATOS\n")
+cat(strrep("=", 60), "\n")
+cat("Colegio A: n1 =", n1, " x1 (con habito) =", x1, " p1_hat =", round(p1_hat, 5), "\n")
+cat("Colegio B: n2 =", n2, " x2 (con habito) =", x2, " p2_hat =", round(p2_hat, 5), "\n")
+cat("Nivel de confianza =", confianza, "\n")
+cat("alpha =", alpha, "\n")
+cat("alpha/2 =", alpha_medio, "\n")
+
+# =====================================================
+# PASO 2. FORMULA DEL INTERVALO
+# =====================================================
+
+cat("\n", strrep("=", 60), "\n")
+cat("PASO 2. FORMULA DEL INTERVALO\n")
+cat(strrep("=", 60), "\n")
+cat("(p1_hat - p2_hat) +/- Z(alpha/2) * sqrt(p1_hat(1-p1_hat)/n1 + p2_hat(1-p2_hat)/n2)\n")
+
+# =====================================================
+# PASO 3. CALCULO DE Z(alpha/2) Y GRAFICA
+# =====================================================
+
+z <- qnorm(1 - alpha_medio)
+
+cat("\n", strrep("=", 60), "\n")
+cat("PASO 3. CALCULO DE Z(alpha/2)\n")
+cat(strrep("=", 60), "\n")
+cat("Z(alpha/2) =", round(z, 5), "\n")
+
+x <- seq(-4, 4, length.out = 1000)
+y <- dnorm(x)
+
+plot(x, y, type = "l", col = "blue", lwd = 3,
+     main = "Ejercicio 4 - Distribucion Normal Estandar",
+     xlab = "Valores Z", ylab = "Densidad")
+grid()
+
+x_central <- seq(-z, z, length.out = 500)
+y_central <- dnorm(x_central)
+polygon(c(x_central, rev(x_central)), c(y_central, rep(0, length(y_central))),
+        col = rgb(0.68, 0.85, 0.9, 0.8), border = NA)
+
+abline(v = c(-z, z), col = "red", lty = 2, lwd = 2)
+
+# =====================================================
+# PASO 4. CALCULO DEL INTERVALO
+# =====================================================
+
+diferencia <- p1_hat - p2_hat
+error_estandar <- sqrt((p1_hat * (1 - p1_hat) / n1) + (p2_hat * (1 - p2_hat) / n2))
+margen_error <- z * error_estandar
+
+LI <- diferencia - margen_error
+LS <- diferencia + margen_error
+
+cat("\n", strrep("=", 60), "\n")
+cat("PASO 4. INTERVALO DE CONFIANZA\n")
+cat(strrep("=", 60), "\n")
+cat("p1_hat - p2_hat =", round(diferencia, 5), "\n")
+cat("Error estandar =", round(error_estandar, 5), "\n")
+cat("Margen de error =", round(margen_error, 5), "\n")
+cat("\nIntervalo de confianza:\n")
+cat(round(LI, 5), "< p1 - p2 <", round(LS, 5), "\n")
+
+# =====================================================
+# PASO 5. CONCLUSION
+# =====================================================
+
+cat("\n", strrep("=", 60), "\n")
+cat("PASO 5. CONCLUSION\n")
+cat(strrep("=", 60), "\n")
+cat(sprintf("Con un %d%% de confianza, la diferencia entre las proporciones (colegio A - colegio B) esta entre %.2f%% y %.2f%%.\n",
+            confianza*100, LI*100, LS*100))
+
+if (LI <= 0 && LS >= 0) {
+  cat("Como el cero pertenece al intervalo, no hay diferencia significativa.\n")
+} else {
+  cat("Como el cero no pertenece al intervalo, si hay diferencia significativa.\n")
+}

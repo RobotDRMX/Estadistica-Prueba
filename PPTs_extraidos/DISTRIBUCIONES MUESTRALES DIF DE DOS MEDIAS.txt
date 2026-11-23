@@ -1,0 +1,24 @@
+﻿ARCHIVO: C:\Users\angel\Downloads\DISTRIBUCIONES MUESTRALES DIF DE DOS MEDIAS.ppt
+TOTAL DIAPOSITIVAS: 9
+
+----- DIAPOSITIVA 1 -----
+DISTRIBUCION MUESTRAL PARA LA DIFERENCIA DE MEDIAS
+
+----- DIAPOSITIVA 2 -----
+a) MUESTRAS DEPENDIENTES (DATOS PAREADOS). En este procedimiento, las muestras se eligen por pares, una de cada población. La idea es que, aparte del aspecto objeto de estudio, los elementos de cada uno de estos pares deben relacionarse, de manera que la comparación pueda ser establecida directamente. Las aplicaciones posibles de este tipo de procedimiento son:
+
+----- DIAPOSITIVA 3 -----
+b) MUESTRAS INDEPENDIENTES. En este método se extraen dos muestras independientes de cada una de las dos poblaciones de interés, de manera que los miembros de una muestra no tienen necesariamente relación con los miembros de la otra.
+
+----- DIAPOSITIVA 4 -----
+
+----- DIAPOSITIVA 5 -----
+
+----- DIAPOSITIVA 6 -----
+
+----- DIAPOSITIVA 7 -----
+
+----- DIAPOSITIVA 8 -----
+
+----- DIAPOSITIVA 9 -----
+

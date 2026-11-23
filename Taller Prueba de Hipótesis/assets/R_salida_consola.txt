@@ -1,0 +1,28 @@
+
+	One Sample t-test
+
+data:  x1
+t = 0.70088, df = 7, p-value = 0.506
+alternative hypothesis: true mean is not equal to 14
+95 percent confidence interval:
+ 13.28786 15.31214
+sample estimates:
+mean of x 
+     14.3 
+
+
+	2-sample test for equality of proportions without continuity correction
+
+data:  c(17, 23) out of c(50, 50)
+X-squared = 1.5, df = 1, p-value = 0.2207
+alternative hypothesis: two.sided
+90 percent confidence interval:
+ -0.2799488  0.0399488
+sample estimates:
+prop 1 prop 2 
+  0.34   0.46 
+
+t = 1.27528  gl = 18  t critico = 1.330391  valor p = 0.1092124 
+t = 7.308831  gl = 28  t critico = 1.701131  valor p = 2.935739e-08 
+null device 
+          1 

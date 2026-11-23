@@ -1,0 +1,34 @@
+# Frecuencias observadas
+observados <- c(132, 100, 200, 168)
+
+# Proporciones esperadas
+proporciones <- c(0.20, 0.15, 0.40, 0.25)
+
+# Tamaño total de la muestra
+n <- sum(observados)
+
+# Frecuencias esperadas bajo H0
+esperados <- n * proporciones
+
+# Estadístico de prueba chi-cuadrado (calculado manualmente)
+chi_cuadrado <- sum((observados - esperados)^2 / esperados)
+
+# Grados de libertad
+gl <- length(observados) - 1
+
+# Nivel de significancia
+alfa <- 0.05
+
+# Valor crítico de chi-cuadrado
+chi_critico <- qchisq(1 - alfa, df = gl)
+
+# Imprimir resultados
+cat("Estadístico chi-cuadrado:", round(chi_cuadrado, 4), "\n")
+cat("Valor crítico (chi^2_", alfa, ",", gl, "):", round(chi_critico, 4), "\n")
+
+# Decisión
+if (chi_cuadrado > chi_critico) {
+  cat("Decisión: Se rechaza H0. La distribución ha cambiado.\n")
+} else {
+  cat("Decisión: No se rechaza H0. No hay evidencia suficiente de cambio.\n")
+}

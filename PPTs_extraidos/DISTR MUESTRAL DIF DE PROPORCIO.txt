@@ -1,0 +1,16 @@
+﻿ARCHIVO: C:\Users\angel\Downloads\DISTR MUESTRAL DIF DE PROPORCIO.ppt
+TOTAL DIAPOSITIVAS: 5
+
+----- DIAPOSITIVA 1 -----
+DISTRIBUCION MUESTRAL PARA LA DIFERENCIA DE PROPORCION 
+Muchas aplicaciones involucran poblaciones de datos cualitativos que deben compararse utilizando proporciones o porcentajes. A continuación se citan algunos ejemplos:Educación.- ¿Es mayor la proporción de los estudiantes que aprueban matemáticas que las de los que aprueban inglés?Medicina.- ¿Es menor el porcentaje de los usuarios del medicamento A que presentan una reacción adversa que el de los usuarios del fármaco B que también presentan una reacción de ese tipo?Administración.- ¿Hay diferencia entre los porcentajes de hombres y mujeres en posiciones gerenciales.Ingeniería.- ¿Existe diferencia entre la proporción de artículos defectuosos que genera la máquina A a los que genera la máquina B?
+
+----- DIAPOSITIVA 2 -----
+
+----- DIAPOSITIVA 3 -----
+
+----- DIAPOSITIVA 4 -----
+EJEMPLOS:
+
+----- DIAPOSITIVA 5 -----
+
