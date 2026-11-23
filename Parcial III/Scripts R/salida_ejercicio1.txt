@@ -1,0 +1,34 @@
+==========================================================
+ EJERCICIO 1: PRUEBA DE CORRELACION POBLACIONAL
+ Nivel de amebas vs. consumo de agua sin hervir
+==========================================================
+
+PASO 1. DATOS
+   n = 25     r = 0,78     rho0 = 0     alpha = 0,05
+
+PASO 2. HIPOTESIS
+   Ho: rho = 0   (no hay correlacion lineal)
+   H1: rho > 0   (hay correlacion lineal positiva)
+
+PASO 3. ESTADISTICO DE PRUEBA (transformacion Z de Fisher)
+   Z = (raiz(n-3)/2) * ln[((1+r)(1+rho0))/((1-r)(1-rho0))]
+   Z = 4,9032
+
+PASO 4. REGION CRITICA
+   Z(1-alpha) = Z(0,95) = 1,6449
+   p-valor = 4,714e-07
+   Se rechaza Ho si Z > 1,6449
+
+PASO 5. CONCLUSION
+   Como Z = 4,9032 > 1,6449 y p-valor < 0,05, se rechaza Ho.
+   Existe evidencia suficiente para afirmar que hay una
+   correlacion positiva entre el nivel de amebas y el
+   consumo de agua sin hervir.
+
+----------------------------------------------------------
+ COMPROBACION CON LA PRUEBA t DE LA CORRELACION
+   t = r*raiz(n-2)/raiz(1-r^2) = 5,9777
+   gl = 23     t(0,95; 23) = 1,7139
+   p-valor = 2,140e-06
+   Conclusion: igualmente se rechaza Ho (t > t critico).
+==========================================================
